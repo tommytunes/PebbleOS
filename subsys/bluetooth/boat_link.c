@@ -96,12 +96,12 @@ static void prv_advert_update(void) {
     .data = {0x02, 0x01, 0x06,       // flags: LE general discoverable, no BR/EDR
              0x11, 0x07, BOAT_SVC_UUID_BYTES}, // complete list of 128-bit service UUIDs
   };
-  // Fast for 30 s so a dropped link (wrist in the water) comes straight back, then slow.
-  // ponytail: reuses the pump's 100/500 ms presets; they are plain intervals.
+  // 100 ms for 30 s so a dropped link (wrist in the water) comes straight back, then ~1 s, which
+  // costs little while the boat is away all day.
   static const GAPLEAdvertisingJobTerm terms[] = {
     {.duration_secs = 30, .interval = GAPLEAdvertisingInterval_Medtronic},
     {.duration_secs = GAPLE_ADVERTISING_DURATION_INFINITE,
-     .interval = GAPLEAdvertisingInterval_MedtronicSlow},
+     .interval = GAPLEAdvertisingInterval_Long},
   };
 
   bt_lock();
@@ -120,13 +120,17 @@ static void prv_advert_update(void) {
 }
 
 bool boat_link_claim(const struct ble_gap_conn_desc *desc) {
-  // The phone is always bonded, and a new phone can only pair while the watch is pairable, so an
-  // unbonded peer outside that window is the boat.
-  // ponytail: any unbonded peer counts; check the packet or address if strangers ever connect.
+  // The phone is always bonded, a new phone can only pair while the watch is pairable, and phones
+  // connect from a resolvable private address, which the ESP32 never uses. So an unbonded,
+  // non-RPA peer outside the pairing window is the boat.
+  // ponytail: any such peer counts; check the packet or address if strangers ever connect.
   struct ble_store_key_sec key = {.peer_addr = desc->peer_id_addr};
   struct ble_store_value_sec value;
+  const ble_addr_t *ota = &desc->peer_ota_addr;
+  const bool rpa = ota->type == BLE_ADDR_RANDOM && (ota->val[5] & 0xc0) == 0x40;
   const bool known_boat = s_have_boat_addr && ble_addr_cmp(&desc->peer_id_addr, &s_boat_addr) == 0;
-  if (!known_boat && (pairability_is_enabled() || ble_store_read_peer_sec(&key, &value) == 0)) {
+  if (!known_boat &&
+      (rpa || pairability_is_enabled() || ble_store_read_peer_sec(&key, &value) == 0)) {
     // A phone link. Drop a boat handle it reuses: that boat link died with a stack restart.
     prv_forget(desc->conn_handle);
     return false;

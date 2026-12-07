@@ -64,7 +64,8 @@ jobs:
 
       - name: Pebble SDK
         run: |
-          pip install pebble-tool
+          pip install uv
+          uv tool install --python 3.13 pebble-tool
           pebble sdk install latest
 
       - name: Build

@@ -1,0 +1,18 @@
+{
+  "name": "boat-wind",
+  "author": "Thomas Staples",
+  "version": "1.0.0",
+  "keywords": ["pebble-app"],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Boat Wind",
+    "uuid": "e6ba32e3-a51a-4be1-98b2-e2b665914fc5",
+    "sdkVersion": "3",
+    "enableMultiJS": false,
+    "targetPlatforms": ["flint", "diorite", "emery"],
+    "watchapp": {"watchface": true},
+    "messageKeys": [],
+    "resources": {"media": []}
+  }
+}

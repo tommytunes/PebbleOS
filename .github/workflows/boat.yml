@@ -1,0 +1,77 @@
+name: Boat build
+
+# Pebble 2 Duo firmware with the boat wind link, and the boat watchface. Download both from the
+# run's artifacts.
+on:
+  push:
+    branches: ['boat/**']
+  workflow_dispatch:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/coredevices/pebbleos-docker:v13
+    steps:
+      - name: Mark Github workspace as safe
+        run: git config --system --add safe.directory "${GITHUB_WORKSPACE}"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Submodules and upstream release tags
+        run: |
+          git submodule update --init --depth 1 --jobs 8
+          git fetch --tags https://github.com/coredevices/PebbleOS.git || true
+
+      - name: Install Python dependencies
+        run: |
+          pip install -U pip
+          pip install -r requirements.txt
+
+      - name: Build
+        run: |
+          pbl configure --board asterix -DCONFIG_BOAT_LINK=y
+          pbl build
+          pbl bundle
+
+      # An incoming call needs ~17 KB of kernel heap on top of ~15 KB idle use (.agents/PROGRESS.md).
+      - name: Kernel heap floor
+        run: |
+          start=$(nm build/pebbleos.elf | awk '$3 == "_heap_start" {print $1}')
+          end=$(nm build/pebbleos.elf | awk '$3 == "_heap_end" {print $1}')
+          size=$(( 0x$end - 0x$start ))
+          echo "kernel heap: $size B (floor 35000 B)"
+          [ "$size" -ge 35000 ]
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: boat-firmware-asterix
+          path: |
+            build/normal_asterix_*.pbz
+            build/pebbleos.elf
+            build/log.dict.json
+
+  watchface:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Pebble SDK
+        run: |
+          pip install pebble-tool
+          pebble sdk install latest
+
+      - name: Build
+        working-directory: boat/watchface
+        run: pebble build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: boat-watchface
+          path: boat/watchface/build/watchface.pbw

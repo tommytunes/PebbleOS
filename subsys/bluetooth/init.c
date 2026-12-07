@@ -32,6 +32,9 @@ extern void nimble_gattc_op_queue_init(void);
 #ifdef CONFIG_MINIMED_SAKE
 extern int minimed_sake_service_init(void);
 #endif
+#ifdef CONFIG_BOAT_LINK
+extern int boat_link_service_init(void);
+#endif
 
 #if NIMBLE_CFG_CONTROLLER
 static struct pbl_thread s_ll_thread;
@@ -196,6 +199,9 @@ bool pbl_bt_start(struct pbl_bt_config *config) {
 
 #ifdef CONFIG_MINIMED_SAKE
   minimed_sake_service_init();
+#endif
+#ifdef CONFIG_BOAT_LINK
+  boat_link_service_init();
 #endif
 
   ble_hs_sched_start();

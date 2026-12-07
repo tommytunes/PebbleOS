@@ -154,6 +154,14 @@ config MINIMED_SAKE
       hardware bring-up only; hijacks BLE advertising, so the normal phone
       link is unavailable while enabled. Off by default.
 
+config BOAT_LINK
+    bool "Boat wind link"
+    depends on !MINIMED_SAKE
+    help
+      Let the BoatInstruments ESP32 connect as a second link, next to the phone, and write its
+      wind packet to an open GATT characteristic. Each packet goes to the boat watchface
+      (boat/watchface) as a local AppMessage. Off by default.
+
 config MINIMED_AUTO_DUAL_SECS
     int "Seconds after boot until the watch enters DUAL mode by itself"
     depends on MINIMED_SAKE

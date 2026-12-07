@@ -101,6 +101,11 @@ static void prv_comm_start(void) {
     // and the advertise-while-connected flag can only be set up once it has run.
     minimed_sake_bt_started();
 #endif
+#ifdef CONFIG_BOAT_LINK
+    // After gap_le_init(), which resets the advert scheduler.
+    extern void boat_link_bt_started(void);
+    boat_link_bt_started();
+#endif
 #ifdef CONFIG_PP_TRANSPORT_QEMU
     pbl_pp_qemu_start();
 #endif

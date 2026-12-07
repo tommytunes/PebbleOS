@@ -9,6 +9,7 @@ typedef enum {
   GAPLEAdvertisingJobTagDiscovery,
   GAPLEAdvertisingJobTagReconnection,
   GAPLEAdvertisingJobTagMinimed,
+  GAPLEAdvertisingJobTagBoat,
 } GAPLEAdvertisingJobTag;
 
 //! Advertising interval preset, compliant with Apple Accessory Design Guidelines.

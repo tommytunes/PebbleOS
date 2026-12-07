@@ -66,6 +66,7 @@ config BT_REPEAT_PAIRING_ALWAYS
 # both need two connection slots.
 config NIMBLE_BLE_MAX_CONNECTIONS
     default 2 if MINIMED_SAKE
+    default 2 if BOAT_LINK
 
 # On some cases (e.g. iOS while subscribing to discovered services) the memory
 # pool used for concurrent GATT procedures runs out of slots. This doubles the

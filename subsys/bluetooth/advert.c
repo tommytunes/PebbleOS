@@ -28,6 +28,10 @@
 #include "popups/minimed_sake_ui.h"
 #endif
 
+#ifdef CONFIG_BOAT_LINK
+#include "boat_link.h"
+#endif
+
 PBL_LOG_MODULE_DECLARE(bt, CONFIG_BT_LOG_LEVEL);
 
 static const ble_uuid16_t s_device_name_chr_uuid = BLE_UUID16_INIT(0x2A00);
@@ -214,6 +218,13 @@ static void prv_handle_connection_event(struct ble_gap_event *event) {
     return;
   }
 
+#ifdef CONFIG_BOAT_LINK
+  // The boat link is private to boat_link.c: the Pebble stack only ever sees the phone.
+  if (boat_link_claim(&desc)) {
+    return;
+  }
+#endif
+
 #ifdef CONFIG_MINIMED_SAKE
   // Pump recognition: the known pump identity, or any connection while the pump-pairing window is
   // open (DUAL with the pump not yet bonded -- its identity is unknown until the handshake). The
@@ -365,6 +376,13 @@ static void prv_handle_disconnection_event(struct ble_gap_event *event) {
   // A link dropped mid-pairing raises no pairing complete event.
   prv_end_pairing(event->disconnect.conn.conn_handle, false);
 
+#ifdef CONFIG_BOAT_LINK
+  // Never routed in on connect, so routing it out would deref a missing GAPLEConnection.
+  if (boat_link_release(event->disconnect.conn.conn_handle)) {
+    return;
+  }
+#endif
+
 #ifdef CONFIG_MINIMED_SAKE
   const uint16_t conn_handle = event->disconnect.conn.conn_handle;
   // Layer 2 diagnostic: every host-delivered disconnect, BEFORE the swallow routing, with the two
@@ -444,6 +462,11 @@ static void prv_handle_enc_change_event(struct ble_gap_event *event) {
     PBL_LOG_ERR("prv_handle_enc_change_event: Failed to find connection descriptor");
     return;
   }
+#ifdef CONFIG_BOAT_LINK
+  if (boat_link_owns(event->enc_change.conn_handle)) {
+    return;
+  }
+#endif
 
   PBL_LOG_INFO("Encryption change: status=0x%04x encrypted=%u bonded=%u",
                (uint16_t)event->enc_change.status, desc.sec_state.encrypted, desc.sec_state.bonded);
@@ -479,6 +502,11 @@ static void prv_handle_conn_params_updated_event(struct ble_gap_event *event) {
     PBL_LOG_ERR("prv_handle_conn_params_updated_event: Failed to find connection descriptor");
     return;
   }
+#ifdef CONFIG_BOAT_LINK
+  if (boat_link_owns(event->conn_update.conn_handle)) {
+    return;
+  }
+#endif
 
   if (event->conn_update.status != 0) {
     PBL_LOG_ERR("Connection parameters update failed: 0x%04x", (uint16_t)event->conn_update.status);
@@ -560,6 +588,11 @@ static void prv_handle_mtu_change_event(struct ble_gap_event *event) {
     PBL_LOG_ERR("prv_handle_mtu_change_event: Failed to find connection descriptor");
     return;
   }
+#ifdef CONFIG_BOAT_LINK
+  if (boat_link_owns(event->mtu.conn_handle)) {
+    return;
+  }
+#endif
 
 #ifdef CONFIG_MINIMED_SAKE
   if (event->mtu.conn_handle == s_sake_conn_handle) {

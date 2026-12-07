@@ -152,6 +152,8 @@ static const char *prv_string_for_debug_tag(GAPLEAdvertisingJobTag tag) {
       return "RCN";
     case GAPLEAdvertisingJobTagMinimed:
       return "MMD";
+    case GAPLEAdvertisingJobTagBoat:
+      return "BOT";
     default:
       return "?";
   }

@@ -89,7 +89,6 @@ become callable from user apps.
 Main rules:
 
 - Commit using `-s` git option, so commits have `Signed-Off-By`
-- Always indicate commit is co-authored by the current AI model
 - Commit in small chunks, trying to preserve bisectability
 - Commit format is `area: short description`, with longer description in the
   body if necessary
